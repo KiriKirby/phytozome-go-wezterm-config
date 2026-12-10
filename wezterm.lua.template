@@ -2,6 +2,7 @@ local wezterm = require 'wezterm'
 local act = wezterm.action
 local mux = wezterm.mux
 local is_windows = string.find(wezterm.target_triple or '', 'windows', 1, true) ~= nil
+local is_linux = string.find(wezterm.target_triple or '', 'linux', 1, true) ~= nil
 local clean_cache_prog = './phgohelper.bin'
 local window_title = 'PHgo (__PHGO_BUILD_VERSION__)'
 local title_prefix = '__PHGO__|'
@@ -29,10 +30,18 @@ end
 local renderer_kind = 'unknown'
 local renderer_adapter = ''
 local renderer_is_cpu = false
+local use_opengl_front_end = false
 if preferred_gpu ~= nil then
   renderer_adapter = tostring(preferred_gpu.name or '')
   renderer_is_cpu = tostring(preferred_gpu.device_type or '') == 'Cpu'
   renderer_kind = renderer_is_cpu and 'cpu-webgpu' or 'gpu-webgpu'
+  -- VirtualBox's SVGA3D adapter can render through hardware OpenGL, but its
+  -- WebGPU limits report zero compute workgroups and WezTerm cannot create a
+  -- window. Use the GPU-backed OpenGL front end for this adapter only.
+  use_opengl_front_end = is_linux and string.find(string.upper(renderer_adapter), 'SVGA3D', 1, true) ~= nil
+  if use_opengl_front_end then
+    renderer_kind = 'gpu-opengl'
+  end
   wezterm.log_info('PHgo WebGPU adapter: ' .. tostring(preferred_gpu.name) ..
     ' [' .. tostring(preferred_gpu.device_type) .. ', ' .. tostring(preferred_gpu.backend) .. ']')
 elseif ok_gpus then
@@ -302,7 +311,7 @@ return {
   default_prog = is_windows and { '.\\core.bin' } or { './core.bin' },
   set_environment_variables = renderer_environment,
 
-  front_end = 'WebGpu',
+  front_end = use_opengl_front_end and 'OpenGL' or 'WebGpu',
   webgpu_power_preference = 'HighPerformance',
   webgpu_force_fallback_adapter = renderer_is_cpu,
   webgpu_preferred_adapter = preferred_gpu,

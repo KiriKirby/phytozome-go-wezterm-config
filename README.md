@@ -18,6 +18,11 @@ Linux, and macOS terminal binaries continue to come from the official
 [WezTerm releases](https://github.com/wezterm/wezterm/releases), pinned by the
 application's packaging configuration.
 
+The configuration uses WebGPU by default. On Linux only, a detected VirtualBox
+`SVGA3D` adapter uses WezTerm's GPU backed OpenGL front end because that adapter
+reports no usable WebGPU compute workgroups and otherwise cannot create a
+window. Other adapters keep the WebGPU renderer.
+
 ## License
 
 PHgo-authored configuration is covered by CPAL-1.0. WezTerm remains under its
